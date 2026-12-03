@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121620" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
+<title>Kopf frei</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: eine ruhige Schreibspalte (~40rem), oben schmale Navigation, unten der Abschluss des Tages. */
+:root {
+  --bg: #eef1f5; --surface: #f8f9fb; --ink: #1d2330; --muted: #5e6678;
+  --line: #d5dae3; --accent: #4a59a3; --accent-soft: #dfe3f4; --glow: #b5782c;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --m1: #8b6f9e; --m2: #7b86b0; --m3: #8fa3b8; --m4: #6fa39a; --m5: #c39a4e;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121620; --surface: #1a1f2c; --ink: #e4e7ee; --muted: #949db0;
+  --line: #2b3243; --accent: #a3b0ec; --accent-soft: #262d45; --glow: #e3ad5f; color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #121620; --surface: #1a1f2c; --ink: #e4e7ee; --muted: #949db0;
+  --line: #2b3243; --accent: #a3b0ec; --accent-soft: #262d45; --glow: #e3ad5f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 40rem; margin: 0 auto; padding-block: 1.25rem 5rem; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 1.5rem; }
+.brand { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; }
+.brand span { color: var(--glow); }
+nav { display: flex; gap: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .2rem; }
+nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; padding: .35rem .8rem; border-radius: 999px; }
+nav a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); }
+nav a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.eyebrow { font-size: .75rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.1; margin: .3rem 0 .4rem; text-wrap: balance; letter-spacing: -0.015em; }
+h1 em { color: var(--accent); }
+.lede { color: var(--muted); margin: 0 0 1.75rem; max-width: 34rem; }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; color: var(--muted); font: 500 .9rem var(--sans); padding: .45rem .9rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
+
+.mood { margin: 1.5rem 0 2rem; }
+.mood p { margin: 0 0 .6rem; font-family: var(--serif); font-size: 1.15rem; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: .4rem .85rem; font: 500 .9rem var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: .45rem; }
+.chip i { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; }
+.chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.prompt { padding: 1.1rem 0 .4rem; border-top: 1px solid var(--line); }
+.prompt label { display: block; font-family: var(--serif); font-size: 1.2rem; margin-bottom: .15rem; }
+.prompt small { display: block; color: var(--muted); margin-bottom: .4rem; }
+textarea, .one-line {
+  width: 100%; border: 0; background: transparent; color: var(--ink); resize: none;
+  font: 400 1.12rem/1.7 var(--serif); padding: .25rem 0 .6rem; min-height: 3.2em;
+}
+textarea::placeholder, .one-line::placeholder { color: var(--muted); opacity: .65; font-style: italic; }
+textarea.free { min-height: 16rem; font-size: 1.15rem; }
+.one-line { min-height: 0; border-bottom: 1px dashed var(--line); }
+.tomorrow { margin-top: 1.5rem; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tomorrow label { font-family: var(--serif); font-size: 1.1rem; }
+
+.timerbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; color: var(--muted); font-size: .9rem; }
+.timerbar .clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); min-width: 3.2rem; }
+.small-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: .3rem .65rem; font: 500 .85rem var(--sans); cursor: pointer; }
+
+.footerbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+.status { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.primary { border: 0; background: var(--ink); color: var(--bg); font: 600 1rem var(--sans); padding: .8rem 1.4rem; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: .6rem; }
+.primary .lamp { width: .55rem; height: .55rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 10px var(--glow); }
+.ghost { border: 1px solid var(--line); background: none; color: var(--ink); font: 500 .9rem var(--sans); padding: .55rem 1rem; border-radius: 10px; cursor: pointer; }
+.danger { color: #b4473f; }
+
+/* Archiv */
+.search { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: .65rem .85rem; font: 400 1rem var(--sans); margin-bottom: 1rem; }
+.entry { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 1rem 0; color: var(--ink); cursor: pointer; font: inherit; }
+.entry .meta { display: flex; gap: .6rem; align-items: center; color: var(--muted); font-size: .85rem; }
+.entry .dot { width: .55rem; height: .55rem; border-radius: 50%; }
+.entry .excerpt { font-family: var(--serif); font-size: 1.05rem; margin-top: .25rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 2rem 1.25rem; text-align: center; color: var(--muted); }
+.empty strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 1.25rem; color: var(--ink); margin-bottom: .3rem; }
+.detail h2 { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin: .2rem 0 1rem; }
+.detail h3 { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; margin: 1.2rem 0 .2rem; }
+.detail p { font-family: var(--serif); font-size: 1.1rem; line-height: 1.7; margin: 0; white-space: pre-wrap; }
+
+/* Rückblick */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-bottom: 2rem; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; }
+.stat b { display: block; font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .82rem; }
+.grid28 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; max-width: 22rem; }
+.grid28 div { aspect-ratio: 1; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); max-width: 100%; }
+.grid28 .today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.legend { display: flex; gap: .9rem; flex-wrap: wrap; color: var(--muted); font-size: .82rem; margin: .8rem 0 2rem; }
+.legend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 3px; margin-right: .3rem; vertical-align: middle; }
+.words { display: flex; flex-wrap: wrap; gap: .4rem; }
+.words span { background: var(--accent-soft); border-radius: 999px; padding: .25rem .7rem; font-size: .9rem; }
+section h2.sec { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; margin: 0 0 .75rem; }
+.backup { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.backup textarea { border: 1px solid var(--line); border-radius: 10px; padding: .6rem; font: .85rem/1.4 ui-monospace, monospace; min-height: 6rem; background: var(--surface); margin: .6rem 0; }
+
+/* Abschluss */
+.closing { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; z-index: 20; padding: max(16px, env(safe-area-inset-left, 0px)); animation: fade .6s ease; }
+.closing > div { max-width: 28rem; text-align: center; }
+.closing .lampbig { width: 14px; height: 14px; margin: 0 auto 1.5rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 30px 8px var(--glow); animation: dim 3.5s ease forwards; }
+.closing h2 { font-family: var(--serif); font-weight: 400; font-size: 2rem; margin: 0 0 .6rem; }
+.closing p { color: var(--muted); font-family: var(--serif); font-size: 1.15rem; }
+.closing .tm { color: var(--ink); font-style: italic; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dim { from { opacity: 1; } to { opacity: .25; box-shadow: 0 0 6px 1px var(--glow); } }
+@media (prefers-reduced-motion: reduce) { .closing, .closing .lampbig { animation: none; } }
+@media (max-width: 480px) { .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: span 2; } }
+</style>
+<style>
+[hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+.headright { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.linkbtn { background: none; border: 0; color: var(--muted); font: 500 .85rem var(--sans); cursor: pointer; padding: .35rem .4rem; text-decoration: underline; text-underline-offset: 3px; }
+.auth { max-width: 24rem; }
+.auth form { display: grid; gap: .9rem; margin-top: 1.5rem; }
+.auth label { display: grid; gap: .3rem; font-weight: 500; font-size: .9rem; }
+.field { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: .7rem .85rem; font: 400 1rem var(--sans); }
+.msg { border-radius: 10px; padding: .7rem .9rem; font-size: .9rem; background: var(--accent-soft); color: var(--ink); }
+.msg.err { background: transparent; border: 1px solid #b4473f; color: var(--ink); }
+.sync { display: inline-flex; align-items: center; gap: .4rem; }
+.sync i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--muted); }
+.sync[data-s="saved"] i { background: var(--m4); }
+.sync[data-s="saving"] i { background: var(--glow); }
+.sync[data-s="error"] i, .sync[data-s="offline"] i { background: #b4473f; }
+.loading { color: var(--muted); padding: 3rem 0; font-family: var(--serif); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Kopf frei<span>.</span></div>
+    <div class="headright" id="headright" hidden>
+      <nav aria-label="Bereiche">
+        <a href="#schreiben" data-view="schreiben">Schreiben</a>
+        <a href="#archiv" data-view="archiv">Archiv</a>
+        <a href="#rueckblick" data-view="rueckblick">Rückblick</a>
+      </nav>
+      <button class="linkbtn" id="logout">Abmelden</button>
+    </div>
+  </header>
+  <main id="app"><p class="loading">Einen Moment …</p></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  // ---------- Supabase
+  const SUPABASE_URL = "https://lemhrescktuxggxfnoem.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_PTWWKeco3B_wfeJIaUqKYQ_EDolFKSs"; // öffentlicher Schlüssel, Schutz kommt über Login + Row Level Security
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const MOODS = [
+    { v: 1, label: "schwer", c: "var(--m1)" }, { v: 2, label: "zäh", c: "var(--m2)" },
+    { v: 3, label: "okay", c: "var(--m3)" }, { v: 4, label: "gut", c: "var(--m4)" },
+    { v: 5, label: "leicht", c: "var(--m5)" }
+  ];
+  const PROMPTS = [
+    { id: "passiert", q: "Was ist heute passiert?", hint: "Nur die Fakten, in Stichpunkten reicht.", ph: "Meeting mit …, Bug gefixt, Mittag draußen …" },
+    { id: "nach", q: "Was geht dir noch nach?", hint: "Alles, was gerade noch im Kopf kreist.", ph: "Das Gespräch mit … lässt mich nicht los, weil …" },
+    { id: "gut", q: "Was lief gut?", hint: "Auch Kleinigkeiten zählen.", ph: "Ich habe … geschafft." },
+    { id: "loslassen", q: "Was lässt du heute hier?", hint: "Schreib es auf, dann darf es bis morgen liegen bleiben.", ph: "Die offene Mail an … — kümmere ich mich morgen drum." }
+  ];
+
+  // ---------- Zustand
+  let authReady = false, session = null, recovery = false;
+  let entries = [], loaded = false, loadError = "";
+  let draft = null;
+  let sync = "idle"; // idle | saving | saved | error | offline
+  let authMode = "login", authMsg = null;
+
+  // ---------- Hilfen
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = n => String(n).padStart(2, "0");
+  const dayKey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const today = () => dayKey(new Date());
+  const fmtDate = k => new Date(k + "T12:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const moodOf = v => MOODS.find(m => m.v === v);
+  const textOf = e => [e.free, ...PROMPTS.map(p => e.answers?.[p.id]), e.tomorrow].filter(Boolean).join(" ");
+  const wordCount = s => (s.trim().match(/\S+/g) || []).length;
+  const hasContent = e => !!(wordCount(textOf(e)) || e.mood);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function load(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  const uid = () => session?.user?.id;
+  const cacheKey = () => "kopffrei.cache." + uid();
+  const draftKey = () => "kopffrei.draft." + uid();
+  const sortEntries = () => entries.sort((a, b) => b.date.localeCompare(a.date));
+
+  // ---------- Daten
+  async function fetchEntries() {
+    const { data, error } = await sb.from("entries").select("*").order("date", { ascending: false });
+    if (error) {
+      entries = load(cacheKey(), []);
+      loadError = "Keine Verbindung zum Server. Du siehst den zuletzt geladenen Stand.";
+    } else {
+      entries = data; loadError = ""; save(cacheKey(), entries);
+    }
+    loaded = true;
+  }
+
+  function blankDraft() { return { id: null, date: today(), mode: "gefuehrt", mood: null, answers: {}, free: "", tomorrow: "", dirty: false }; }
+  function getDraft() {
+    const local = load(draftKey(), null);
+    if (local && local.date === today() && local.dirty) return local;
+    const server = entries.find(e => e.date === today());
+    if (server) return { ...clone(server), dirty: false };
+    return local && local.date === today() ? local : blankDraft();
+  }
+  function saveDraftLocal() { save(draftKey(), draft); }
+
+  let pushTimer = null, pushing = false, pushAgain = false;
+  function touch() { draft.dirty = true; saveDraftLocal(); clearTimeout(pushTimer); pushTimer = setTimeout(pushDraft, 1200); updateStatus(); }
+  async function pushDraft() {
+    clearTimeout(pushTimer);
+    if (!draft || !draft.dirty || !hasContent(draft)) return true;
+    if (pushing) { pushAgain = true; return false; }
+    pushing = true; sync = "saving"; updateStatus();
+    const snapshot = clone(draft);
+    const row = { user_id: uid(), date: snapshot.date, mode: snapshot.mode, mood: snapshot.mood, answers: snapshot.answers, free: snapshot.free, tomorrow: snapshot.tomorrow };
+    const { data, error } = await sb.from("entries").upsert(row, { onConflict: "user_id,date" }).select().single();
+    pushing = false;
+    if (error) {
+      sync = navigator.onLine ? "error" : "offline"; updateStatus();
+      return false;
+    }
+    draft.id = data.id;
+    if (JSON.stringify(snapshot) === JSON.stringify({ ...draft, id: snapshot.id })) draft.dirty = false;
+    saveDraftLocal();
+    const i = entries.findIndex(e => e.id === data.id);
+    if (i >= 0) entries[i] = data; else { entries.push(data); sortEntries(); }
+    save(cacheKey(), entries);
+    sync = "saved"; updateStatus();
+    if (pushAgain || draft.dirty) { pushAgain = false; return pushDraft(); }
+    return true;
+  }
+  addEventListener("online", () => { if (draft?.dirty) pushDraft(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && draft?.dirty) pushDraft(); });
+
+  function updateStatus() {
+    const el = $("#status"); if (!el || !draft) return;
+    const w = wordCount(textOf(draft));
+    const label = {
+      idle: w ? `${w} Wörter` : "Wird beim Schreiben automatisch gespeichert",
+      saving: `${w} Wörter · Speichere …`,
+      saved: `${w} Wörter · Gespeichert`,
+      error: `${w} Wörter · Speichern fehlgeschlagen, neuer Versuch beim nächsten Tippen`,
+      offline: `${w} Wörter · Offline, wird gespeichert, sobald du wieder online bist`
+    }[draft.dirty && sync === "saved" ? "idle" : sync];
+    el.innerHTML = `<span class="sync" data-s="${sync}"><i></i>${esc(label)}</span>`;
+  }
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 11) return { eye: "Guten Morgen", h: "Was liegt <em>noch von gestern</em> herum?" };
+    if (h < 17) return { eye: "Kurze Pause", h: "Was beschäftigt dich <em>gerade</em>?" };
+    return { eye: "Feierabend", h: "Lass den Tag <em>aufs Papier</em>." };
+  }
+
+  // ---------- Timer fürs freie Schreiben
+  let timer = { left: 0, id: null };
+  function startTimer(min) {
+    clearInterval(timer.id); timer.left = min * 60; tick();
+    timer.id = setInterval(() => { timer.left--; tick(); if (timer.left <= 0) { clearInterval(timer.id); timer.id = null; tick(); } }, 1000);
+  }
+  function tick() {
+    const c = $("#clock"), m = $("#timermsg"); if (!c) return;
+    if (timer.left > 0) { c.textContent = Math.floor(timer.left / 60) + ":" + pad(timer.left % 60); m.textContent = "Einfach weiterschreiben, nicht korrigieren."; c.dataset.ran = "1"; }
+    else if (timer.id === null && c.dataset.ran) { c.textContent = "0:00"; m.textContent = "Zeit um. Schreib weiter oder schließ den Tag ab."; }
+  }
+
+  // ---------- Ansicht: Anmelden
+  function viewAuth() {
+    const signup = authMode === "signup", reset = authMode === "reset";
+    const title = signup ? "Konto erstellen" : reset ? "Passwort zurücksetzen" : "Willkommen zurück";
+    const lede = signup ? "Ein Konto, damit deine Einträge auf allen Geräten da sind. Nur du kannst sie lesen."
+      : reset ? "Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst."
+      : "Melde dich an, um zu schreiben.";
+    return `<div class="auth">
+      <div class="eyebrow">Kopf frei</div><h1>${title}</h1><p class="lede" style="margin-bottom:0">${lede}</p>
+      <form id="authform" novalidate>
+        <label>E-Mail<input class="field" id="email" type="email" autocomplete="email" required></label>
+        ${reset ? "" : `<label>Passwort<input class="field" id="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" minlength="8" required>${signup ? `<small class="status">Mindestens 8 Zeichen.</small>` : ""}</label>`}
+        ${authMsg ? `<div class="msg ${authMsg.err ? "err" : ""}" role="status">${esc(authMsg.text)}</div>` : ""}
+        <button class="primary" type="submit" id="authsubmit">${signup ? "Konto erstellen" : reset ? "Link schicken" : "Anmelden"}</button>
+      </form>
+      <div class="row" style="margin-top:1rem">
+        ${signup || reset ? `<button class="linkbtn" data-auth="login">Ich habe schon ein Konto</button>` : `<button class="linkbtn" data-auth="signup">Konto erstellen</button><button class="linkbtn" data-auth="reset">Passwort vergessen?</button>`}
+      </div></div>`;
+  }
+  function authError(e) {
+    const m = (e && e.message) || "";
+    if (/invalid login credentials/i.test(m)) return "E-Mail oder Passwort stimmt nicht.";
+    if (/email not confirmed/i.test(m)) return "Bitte bestätige zuerst deine E-Mail-Adresse über den Link in deinem Postfach.";
+    if (/already registered/i.test(m)) return "Für diese E-Mail gibt es schon ein Konto. Melde dich an.";
+    if (/rate limit/i.test(m)) return "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.";
+    if (/password/i.test(m)) return "Das Passwort ist zu kurz oder zu einfach. Nimm mindestens 8 Zeichen.";
+    if (/fetch|network/i.test(m)) return "Keine Verbindung zum Server. Prüfe dein Internet.";
+    return "Das hat nicht geklappt: " + m;
+  }
+  function bindAuth() {
+    document.querySelectorAll("[data-auth]").forEach(b => b.onclick = () => { authMode = b.dataset.auth; authMsg = null; render(); });
+    $("#authform").onsubmit = async ev => {
+      ev.preventDefault();
+      const email = $("#email").value.trim(), pw = $("#password")?.value || "";
+      if (!email.includes("@")) { authMsg = { err: true, text: "Gib eine gültige E-Mail-Adresse ein." }; return render(); }
+      if (authMode !== "reset" && pw.length < 8) { authMsg = { err: true, text: "Das Passwort braucht mindestens 8 Zeichen." }; return render(); }
+      const btn = $("#authsubmit"); btn.disabled = true; btn.textContent = "Einen Moment …";
+      const redirectTo = location.origin + location.pathname;
+      let res;
+      if (authMode === "signup") {
+        res = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: redirectTo } });
+        if (!res.error && !res.data.session) { authMode = "login"; authMsg = { text: "Fast geschafft: Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich dann hier an." }; return render(); }
+      } else if (authMode === "reset") {
+        res = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+        if (!res.error) { authMode = "login"; authMsg = { text: "Wenn es für diese Adresse ein Konto gibt, ist der Link unterwegs. Schau in dein Postfach." }; return render(); }
+      } else {
+        res = await sb.auth.signInWithPassword({ email, password: pw });
+      }
+      if (res.error) { authMsg = { err: true, text: authError(res.error) }; render(); $("#email").value = email; }
+    };
+  }
+  function viewRecovery() {
+    return `<div class="auth"><div class="eyebrow">Kopf frei</div><h1>Neues Passwort</h1>
+      <form id="recform"><label>Neues Passwort<input class="field" id="newpw" type="password" autocomplete="new-password" minlength="8" required></label>
+      ${authMsg ? `<div class="msg ${authMsg.err ? "err" : ""}">${esc(authMsg.text)}</div>` : ""}
+      <button class="primary" type="submit">Passwort speichern</button></form></div>`;
+  }
+  function bindRecovery() {
+    $("#recform").onsubmit = async ev => {
+      ev.preventDefault();
+      const pw = $("#newpw").value;
+      if (pw.length < 8) { authMsg = { err: true, text: "Das Passwort braucht mindestens 8 Zeichen." }; return render(); }
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) { authMsg = { err: true, text: authError(error) }; return render(); }
+      recovery = false; authMsg = null; history.replaceState(null, "", location.pathname + "#schreiben"); startSession();
+    };
+  }
+
+  // ---------- Ansicht: Schreiben
+  function viewWrite() {
+    const g = greeting(), isEdit = !!draft.id;
+    const moodChips = MOODS.map(m => `<button class="chip" data-mood="${m.v}" aria-pressed="${draft.mood === m.v}"><i style="background:${m.c}"></i>${m.label}</button>`).join("");
+    const guided = PROMPTS.map(p => `
+      <div class="prompt">
+        <label for="q-${p.id}">${p.q}</label><small>${p.hint}</small>
+        <textarea id="q-${p.id}" data-answer="${p.id}" rows="2" placeholder="${esc(p.ph)}">${esc(draft.answers[p.id] || "")}</textarea>
+      </div>`).join("");
+    const free = `
+      <div class="timerbar">
+        <span class="clock" id="clock">–:––</span>
+        <span id="timermsg">Stell dir einen Timer und schreib ohne anzuhalten.</span>
+        <span class="row" style="margin-left:auto">${[5, 10, 15].map(n => `<button class="small-btn" data-timer="${n}">${n} Min</button>`).join("")}</span>
+      </div>
+      <textarea id="free" class="free" placeholder="Alles raus, was im Kopf ist. Ohne Struktur, ohne Rechtschreibung …">${esc(draft.free)}</textarea>`;
+    return `
+      ${loadError ? `<div class="msg err" style="margin-bottom:1rem">${esc(loadError)}</div>` : ""}
+      <div class="eyebrow">${g.eye} · ${esc(fmtDate(draft.date))}</div>
+      <h1>${g.h}</h1>
+      <p class="lede">${isEdit ? "Du hast heute schon geschrieben. Ergänze, was noch fehlt." : "Ein paar Minuten reichen. Was hier steht, musst du heute Abend nicht mehr im Kopf tragen."}</p>
+      <div class="seg" role="group" aria-label="Schreibmodus">
+        <button data-mode="gefuehrt" aria-pressed="${draft.mode === "gefuehrt"}">Mit Fragen</button>
+        <button data-mode="frei" aria-pressed="${draft.mode === "frei"}">Freies Schreiben</button>
+      </div>
+      <div class="mood">
+        <p>Wie fühlt sich dein Kopf gerade an?</p>
+        <div class="row">${moodChips}</div>
+      </div>
+      <div id="body">${draft.mode === "frei" ? free : guided}</div>
+      <div class="tomorrow">
+        <label for="tomorrow">Das Eine für morgen</label>
+        <small style="display:block;color:var(--muted);margin-bottom:.3rem">Notiert heißt: du musst es dir nicht mehr merken.</small>
+        <input id="tomorrow" class="one-line" placeholder="Als Erstes: …" value="${esc(draft.tomorrow)}">
+      </div>
+      <div class="footerbar">
+        <span class="status" id="status"></span>
+        <button class="primary" id="close"><span class="lamp"></span>Tag abschließen</button>
+      </div>`;
+  }
+  function bindWrite() {
+    const app = $("#app");
+    app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { draft.mode = b.dataset.mode; touch(); render(); });
+    app.querySelectorAll("[data-mood]").forEach(b => b.onclick = () => {
+      const v = +b.dataset.mood; draft.mood = draft.mood === v ? null : v; touch();
+      app.querySelectorAll("[data-mood]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.mood === draft.mood));
+    });
+    app.querySelectorAll("textarea").forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
+    app.querySelectorAll("[data-answer]").forEach(t => t.addEventListener("input", () => { draft.answers[t.dataset.answer] = t.value; touch(); }));
+    const f = $("#free"); if (f) f.addEventListener("input", () => { draft.free = f.value; touch(); });
+    $("#tomorrow").addEventListener("input", e => { draft.tomorrow = e.target.value; touch(); });
+    app.querySelectorAll("[data-timer]").forEach(b => b.onclick = () => { startTimer(+b.dataset.timer); $("#free").focus(); });
+    $("#close").onclick = closeDay;
+    updateStatus(); tick();
+  }
+  function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+  async function closeDay() {
+    if (!hasContent(draft)) { $("#status").textContent = "Schreib wenigstens einen Satz, bevor du abschließt."; return; }
+    const btn = $("#close"); btn.disabled = true;
+    draft.dirty = true;
+    const ok = await pushDraft();
+    btn.disabled = false;
+    clearInterval(timer.id); timer = { left: 0, id: null };
+    const ov = document.createElement("div");
+    ov.className = "closing";
+    ov.innerHTML = `<div><div class="lampbig"></div><h2>Abgelegt.</h2>
+      <p>Für heute ist es genug. Was du aufgeschrieben hast, wartet hier auf dich.</p>
+      ${draft.tomorrow ? `<p>Morgen als Erstes:<br><span class="tm">${esc(draft.tomorrow)}</span></p>` : ""}
+      ${ok ? "" : `<p class="status">Noch nicht auf dem Server gespeichert. Der Text bleibt auf diesem Gerät und wird gespeichert, sobald die Verbindung wieder da ist.</p>`}
+      <button class="ghost" id="done" style="margin-top:1rem">Fertig</button></div>`;
+    document.body.appendChild(ov);
+    $("#done").focus();
+    $("#done").onclick = () => { ov.remove(); location.hash = "archiv"; };
+  }
+
+  // ---------- Ansicht: Archiv
+  let query = "", openId = null, confirmDel = false, archMsg = "";
+  function viewArchive() {
+    if (openId) return viewDetail(entries.find(e => e.id === openId));
+    const q = query.toLowerCase();
+    const list = entries.filter(e => !q || textOf(e).toLowerCase().includes(q));
+    const items = list.map(e => {
+      const m = moodOf(e.mood);
+      return `<button class="entry" data-open="${e.id}">
+        <div class="meta">${m ? `<span class="dot" style="background:${m.c}"></span>${m.label} ·` : ""} ${esc(fmtDate(e.date))}</div>
+        <div class="excerpt">${esc(textOf(e) || "(nur Stimmung notiert)")}</div></button>`;
+    }).join("");
+    return `<div class="eyebrow">Archiv · ${entries.length} ${entries.length === 1 ? "Eintrag" : "Einträge"}</div>
+      <h1>Was dich beschäftigt hat</h1>
+      <p class="lede">Deine Einträge sind in deinem Konto gespeichert und auf jedem Gerät da, auf dem du angemeldet bist.</p>
+      ${archMsg ? `<div class="msg err" style="margin-bottom:1rem">${esc(archMsg)}</div>` : ""}
+      ${entries.length ? `<input class="search" id="search" type="search" placeholder="Einträge durchsuchen …" value="${esc(query)}">` : ""}
+      <div id="list">${entries.length ? (items || `<div class="empty">Nichts gefunden für „${esc(query)}“.</div>`)
+        : `<div class="empty"><strong>Noch keine Einträge</strong>Schreib heute Abend ein paar Zeilen und tippe auf „Tag abschließen“. Dein erster Eintrag erscheint dann hier.<br><br><a href="#schreiben" class="ghost" style="text-decoration:none;display:inline-block">Jetzt schreiben</a></div>`}</div>`;
+  }
+  function viewDetail(e) {
+    if (!e) { openId = null; return viewArchive(); }
+    const m = moodOf(e.mood);
+    const parts = PROMPTS.filter(p => e.answers?.[p.id]).map(p => `<h3>${p.q}</h3><p>${esc(e.answers[p.id])}</p>`).join("");
+    return `<button class="ghost" id="back">← Zurück</button>
+      <div class="detail" style="margin-top:1.25rem">
+        <div class="eyebrow">${m ? "Kopf: " + m.label : "Ohne Stimmung"}</div>
+        <h2>${esc(fmtDate(e.date))}</h2>
+        ${e.free ? `<p>${esc(e.free)}</p>` : ""}${parts}
+        ${e.tomorrow ? `<h3>Das Eine für morgen</h3><p>${esc(e.tomorrow)}</p>` : ""}
+      </div>
+      ${archMsg ? `<div class="msg err" style="margin-top:1rem">${esc(archMsg)}</div>` : ""}
+      <div class="footerbar">
+        ${e.date === today() ? `<button class="ghost" id="edit">Bearbeiten</button>` : "<span></span>"}
+        ${confirmDel ? `<span class="row"><span class="status">Wirklich löschen?</span><button class="ghost danger" id="delyes">Löschen</button><button class="ghost" id="delno">Behalten</button></span>`
+          : `<button class="ghost danger" id="del">Eintrag löschen</button>`}
+      </div>`;
+  }
+  function bindArchive() {
+    const s = $("#search");
+    if (s) s.addEventListener("input", () => { query = s.value; const pos = s.selectionStart; render(); const n = $("#search"); n.focus(); n.setSelectionRange(pos, pos); });
+    document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { openId = b.dataset.open; confirmDel = false; archMsg = ""; render(); scrollTo(0, 0); });
+    const back = $("#back"); if (back) back.onclick = () => { openId = null; confirmDel = false; archMsg = ""; render(); };
+    const del = $("#del"); if (del) del.onclick = () => { confirmDel = true; render(); };
+    const no = $("#delno"); if (no) no.onclick = () => { confirmDel = false; render(); };
+    const yes = $("#delyes"); if (yes) yes.onclick = async () => {
+      yes.disabled = true;
+      const { error } = await sb.from("entries").delete().eq("id", openId);
+      if (error) { archMsg = "Löschen hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal."; confirmDel = false; return render(); }
+      const gone = entries.find(e => e.id === openId);
+      entries = entries.filter(e => e.id !== openId); save(cacheKey(), entries);
+      if (gone && draft.date === gone.date) { draft = blankDraft(); saveDraftLocal(); }
+      openId = null; confirmDel = false; archMsg = ""; render();
+    };
+    const ed = $("#edit"); if (ed) ed.onclick = () => { draft = { ...clone(entries.find(e => e.id === openId)), dirty: false }; saveDraftLocal(); openId = null; location.hash = "schreiben"; };
+  }
+
+  // ---------- Ansicht: Rückblick
+  const STOP = new Set("aber alle allem also auch auf aus bei beim bin bis bist dann das dass dein deine dem den der des dich die dies diese dir doch dort du durch ein eine einem einen einer es etwas für gar habe haben hast hat hatte heute hier ich ihr im immer in ist ja jetzt kann kein keine man mal mehr mich mir mit morgen muss nach nicht noch nur ob oder schon sehr sich sie sind so über um und uns unter viel vom von vor war waren was weil wenn wer wie wieder will wir wird wo zu zum zur".split(" "));
+  function viewReview() {
+    const days = new Set(entries.map(e => e.date));
+    let streak = 0; const d = new Date();
+    if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+    while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
+    const last7 = []; for (let i = 0; i < 7; i++) { const x = new Date(); x.setDate(x.getDate() - i); last7.push(dayKey(x)); }
+    const moods7 = entries.filter(e => last7.includes(e.date) && e.mood).map(e => e.mood);
+    const avg = moods7.length ? moodOf(Math.round(moods7.reduce((a, b) => a + b, 0) / moods7.length)).label : "–";
+    const byDay = {}; entries.forEach(e => byDay[e.date] = e);
+    const cells = [];
+    for (let i = 27; i >= 0; i--) {
+      const x = new Date(); x.setDate(x.getDate() - i); const k = dayKey(x), e = byDay[k], m = e && moodOf(e.mood);
+      const bg = m ? `background:${m.c};border-color:transparent` : e ? "background:var(--accent-soft)" : "";
+      cells.push(`<div style="${bg}" class="${i === 0 ? "today" : ""}" title="${esc(fmtDate(k))}${m ? ": " + m.label : e ? ": geschrieben" : ""}"></div>`);
+    }
+    const counts = {};
+    entries.forEach(e => [e.answers?.nach, e.answers?.loslassen, e.free].filter(Boolean).join(" ").toLowerCase()
+      .match(/[a-zäöüß]{5,}/g)?.forEach(w => { if (!STOP.has(w)) counts[w] = (counts[w] || 0) + 1; }));
+    const top = Object.entries(counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    return `<div class="eyebrow">Rückblick</div><h1>Dein Rhythmus</h1>
+      <p class="lede">Muster werden sichtbar, wenn du regelmäßig schreibst.</p>
+      <div class="stats">
+        <div class="stat"><b>${entries.length}</b><span>Einträge</span></div>
+        <div class="stat"><b>${streak}</b><span>${streak === 1 ? "Tag" : "Tage"} in Folge</span></div>
+        <div class="stat"><b>${avg}</b><span>Kopf, letzte 7 Tage</span></div>
+      </div>
+      <section><h2 class="sec">Die letzten 4 Wochen</h2>
+        <div class="grid28">${cells.join("")}</div>
+        <div class="legend">${MOODS.map(m => `<span><i style="background:${m.c}"></i>${m.label}</span>`).join("")}<span><i style="background:var(--accent-soft)"></i>ohne Stimmung</span></div>
+      </section>
+      <section><h2 class="sec">Was dir öfter nachgeht</h2>
+        ${top.length ? `<div class="words">${top.map(([w, n]) => `<span>${esc(w)} · ${n}</span>`).join("")}</div>`
+          : `<p class="status">Sobald Wörter mehrmals auftauchen, unter „Was geht dir noch nach?“ oder beim freien Schreiben, erscheinen sie hier.</p>`}
+      </section>
+      <section class="backup"><h2 class="sec">Sicherung &amp; Übernahme</h2>
+        <p class="status">Kopiere alle Einträge als Text, z. B. für eine eigene Sicherung. Eine Sicherung aus der alten Version (ohne Konto) fügst du hier ein, um sie in dein Konto zu übernehmen. Tage, die es schon gibt, werden nicht überschrieben.</p>
+        <textarea id="bk" aria-label="Sicherung" placeholder="Hier eine Sicherung einfügen …"></textarea>
+        <div class="row"><button class="ghost" id="copy">Sicherung kopieren</button><button class="ghost" id="restore">Einfügen &amp; übernehmen</button><span class="status" id="bkmsg"></span></div>
+      </section>`;
+  }
+  function bindReview() {
+    const bk = $("#bk"), msg = $("#bkmsg");
+    $("#copy").onclick = () => {
+      const txt = JSON.stringify(entries.map(({ user_id, ...e }) => e)); bk.value = txt;
+      const sel = () => { bk.focus(); bk.select(); msg.textContent = "Text markiert. Jetzt kopieren."; };
+      try { navigator.clipboard.writeText(txt).then(() => msg.textContent = `${entries.length} Einträge kopiert.`, sel); } catch (e) { sel(); }
+    };
+    $("#restore").onclick = async () => {
+      let data;
+      try { data = JSON.parse(bk.value); if (!Array.isArray(data) || data.some(e => !/^\d{4}-\d{2}-\d{2}$/.test(e.date))) throw 0; }
+      catch (e) { msg.textContent = "Das ist keine gültige Sicherung. Füge den kompletten kopierten Text ein."; return; }
+      const have = new Set(entries.map(e => e.date)), seen = new Set();
+      const rows = data.filter(e => !have.has(e.date) && !seen.has(e.date) && seen.add(e.date)).map(e => ({
+        user_id: uid(), date: e.date, mode: e.mode === "frei" ? "frei" : "gefuehrt",
+        mood: [1, 2, 3, 4, 5].includes(e.mood) ? e.mood : null,
+        answers: e.answers && typeof e.answers === "object" ? e.answers : {}, free: e.free || "", tomorrow: e.tomorrow || ""
+      }));
+      if (!rows.length) { msg.textContent = "Alle Tage aus der Sicherung sind schon in deinem Konto."; return; }
+      msg.textContent = "Übernehme …";
+      const { error } = await sb.from("entries").upsert(rows, { onConflict: "user_id,date", ignoreDuplicates: true });
+      if (error) { msg.textContent = "Übernahme fehlgeschlagen. Prüfe deine Verbindung und versuch es noch einmal."; return; }
+      await fetchEntries(); render();
+      $("#bkmsg").textContent = `${rows.length} ${rows.length === 1 ? "Eintrag" : "Einträge"} übernommen.`;
+    };
+  }
+
+  // ---------- Routing & Start
+  const VIEWS = { schreiben: [viewWrite, bindWrite], archiv: [viewArchive, bindArchive], rueckblick: [viewReview, bindReview] };
+  function current() { const h = location.hash.slice(1); return VIEWS[h] ? h : "schreiben"; }
+  function render() {
+    const app = $("#app"), head = $("#headright");
+    if (!authReady) { app.innerHTML = `<p class="loading">Einen Moment …</p>`; return; }
+    if (recovery) { head.hidden = true; app.innerHTML = viewRecovery(); return bindRecovery(); }
+    if (!session) { head.hidden = true; app.innerHTML = viewAuth(); return bindAuth(); }
+    head.hidden = false;
+    if (!loaded) { app.innerHTML = `<p class="loading">Deine Einträge werden geladen …</p>`; return; }
+    const v = current();
+    if (draft.date !== today()) { if (draft.dirty) pushDraft(); draft = getDraft(); }
+    document.querySelectorAll("nav a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    app.innerHTML = VIEWS[v][0]();
+    VIEWS[v][1]();
+  }
+  addEventListener("hashchange", () => { openId = null; confirmDel = false; archMsg = ""; render(); scrollTo(0, 0); });
+
+  let startedFor = null;
+  async function startSession() {
+    if (startedFor === uid()) return render();
+    startedFor = uid(); loaded = false; render();
+    await fetchEntries();
+    draft = getDraft();
+    render();
+    if (draft.dirty) pushDraft();
+  }
+
+  $("#logout").onclick = async () => {
+    if (draft?.dirty) await pushDraft();
+    try { localStorage.removeItem(cacheKey()); localStorage.removeItem(draftKey()); } catch (e) {}
+    await sb.auth.signOut();
+  };
+
+  sb.auth.onAuthStateChange((event, s) => {
+    session = s; authReady = true;
+    if (event === "PASSWORD_RECOVERY") { recovery = true; authMsg = null; return setTimeout(render); }
+    if (!s) { startedFor = null; entries = []; draft = null; loaded = false; authMode = "login"; return setTimeout(render); }
+    if (!recovery) setTimeout(startSession);
+  });
+})();
+</script>
+</body>
+</html>
