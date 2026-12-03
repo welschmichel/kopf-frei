@@ -80,6 +80,9 @@ textarea.free { min-height: 16rem; font-size: 1.15rem; }
 .one-line { min-height: 0; border-bottom: 1px dashed var(--line); }
 .tomorrow { margin-top: 1.5rem; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .tomorrow label { font-family: var(--serif); font-size: 1.1rem; }
+.tomorrow.grat { margin-top: 2rem; }
+.tomorrow.grat textarea { min-height: 2.4em; padding-bottom: .2rem; }
+.tomorrow.grat + .tomorrow { margin-top: .75rem; }
 
 .timerbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; color: var(--muted); font-size: .9rem; }
 .timerbar .clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); min-width: 3.2rem; }
@@ -194,6 +197,7 @@ body { margin: 0; }
     { v: 3, label: "okay", c: "var(--m3)" }, { v: 4, label: "gut", c: "var(--m4)" },
     { v: 5, label: "leicht", c: "var(--m5)" }
   ];
+  const GRATITUDE = { id: "dankbar", q: "Wofür bist du heute dankbar?", hint: "Ein bis drei Dinge, auch kleine zählen.", ph: "Der Kaffee mit …, dass … geklappt hat, die Sonne auf dem Heimweg" };
   const PROMPTS = [
     { id: "passiert", q: "Was ist heute passiert?", hint: "Nur die Fakten, in Stichpunkten reicht.", ph: "Meeting mit …, Bug gefixt, Mittag draußen …" },
     { id: "nach", q: "Was geht dir noch nach?", hint: "Alles, was gerade noch im Kopf kreist.", ph: "Das Gespräch mit … lässt mich nicht los, weil …" },
@@ -216,7 +220,7 @@ body { margin: 0; }
   const today = () => dayKey(new Date());
   const fmtDate = k => new Date(k + "T12:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const moodOf = v => MOODS.find(m => m.v === v);
-  const textOf = e => [e.free, ...PROMPTS.map(p => e.answers?.[p.id]), e.tomorrow].filter(Boolean).join(" ");
+  const textOf = e => [e.free, ...PROMPTS.map(p => e.answers?.[p.id]), e.answers?.dankbar, e.tomorrow].filter(Boolean).join(" ");
   const wordCount = s => (s.trim().match(/\S+/g) || []).length;
   const hasContent = e => !!(wordCount(textOf(e)) || e.mood);
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -409,6 +413,11 @@ body { margin: 0; }
         <div class="row">${moodChips}</div>
       </div>
       <div id="body">${draft.mode === "frei" ? free : guided}</div>
+      <div class="tomorrow grat">
+        <label for="q-dankbar">${GRATITUDE.q}</label>
+        <small style="display:block;color:var(--muted);margin-bottom:.3rem">${GRATITUDE.hint}</small>
+        <textarea id="q-dankbar" data-answer="dankbar" rows="2" placeholder="${esc(GRATITUDE.ph)}">${esc(draft.answers.dankbar || "")}</textarea>
+      </div>
       <div class="tomorrow">
         <label for="tomorrow">Das Eine für morgen</label>
         <small style="display:block;color:var(--muted);margin-bottom:.3rem">Notiert heißt: du musst es dir nicht mehr merken.</small>
@@ -485,6 +494,7 @@ body { margin: 0; }
         <div class="eyebrow">${m ? "Kopf: " + m.label : "Ohne Stimmung"}</div>
         <h2>${esc(fmtDate(e.date))}</h2>
         ${e.free ? `<p>${esc(e.free)}</p>` : ""}${parts}
+        ${e.answers?.dankbar ? `<h3>${GRATITUDE.q}</h3><p>${esc(e.answers.dankbar)}</p>` : ""}
         ${e.tomorrow ? `<h3>Das Eine für morgen</h3><p>${esc(e.tomorrow)}</p>` : ""}
       </div>
       ${archMsg ? `<div class="msg err" style="margin-top:1rem">${esc(archMsg)}</div>` : ""}
@@ -544,6 +554,11 @@ body { margin: 0; }
       <section><h2 class="sec">Die letzten 4 Wochen</h2>
         <div class="grid28">${cells.join("")}</div>
         <div class="legend">${MOODS.map(m => `<span><i style="background:${m.c}"></i>${m.label}</span>`).join("")}<span><i style="background:var(--accent-soft)"></i>ohne Stimmung</span></div>
+      </section>
+      <section style="margin-bottom:2rem"><h2 class="sec">Wofür du dankbar warst</h2>
+        ${(() => { const g = entries.filter(e => e.answers?.dankbar?.trim()).slice(0, 7);
+          return g.length ? `<div class="remlist">${g.map(e => `<div class="rem"><p class="rtext">${esc(e.answers.dankbar.trim())}</p><span class="rmeta">${esc(fmtDate(e.date))}</span></div>`).join("")}</div>`
+            : `<p class="status">Hier sammeln sich deine letzten Antworten auf „${GRATITUDE.q}“.</p>`; })()}
       </section>
       <section><h2 class="sec">Was dir öfter nachgeht</h2>
         ${top.length ? `<div class="words">${top.map(([w, n]) => `<span>${esc(w)} · ${n}</span>`).join("")}</div>`
