@@ -6,6 +6,17 @@
 <meta name="theme-color" content="#121620" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
 <title>Kopf frei</title>
+<meta name="description" content="Den Tag aufschreiben und den Kopf lüften.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kopf frei">
+<meta property="og:title" content="Kopf frei">
+<meta property="og:description" content="Den Tag aufschreiben und den Kopf lüften.">
+<meta property="og:image" content="https://welschmichel.github.io/kopf-frei/icons/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Figtree:wght@400;500;600&display=swap">
 <style>
@@ -35,8 +46,9 @@ body {
 header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 1.5rem; }
 .brand { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; }
 .brand span { color: var(--glow); }
-nav { display: flex; gap: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .2rem; }
-nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; padding: .35rem .8rem; border-radius: 999px; }
+nav { display: flex; gap: .15rem; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .2rem; }
+nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: .88rem; padding: .35rem .7rem; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: .3rem; }
+nav .badge { background: var(--glow); color: #121620; font-size: .7rem; font-weight: 600; min-width: 1.1rem; height: 1.1rem; border-radius: 999px; display: inline-grid; place-items: center; padding: 0 .3rem; font-variant-numeric: tabular-nums; }
 nav a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); }
 nav a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -137,6 +149,18 @@ body { margin: 0; }
 .sync[data-s="saved"] i { background: var(--m4); }
 .sync[data-s="saving"] i { background: var(--glow); }
 .sync[data-s="error"] i, .sync[data-s="offline"] i { background: #b4473f; }
+/* Erinnerungen */
+.due { background: var(--surface); border: 1px solid var(--glow); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.75rem; display: grid; gap: .9rem; }
+.due .eyebrow { color: var(--glow); }
+.rem { display: grid; gap: .5rem; }
+.rem + .rem { border-top: 1px solid var(--line); padding-top: .9rem; }
+.rem .rtext { font-family: var(--serif); font-size: 1.12rem; line-height: 1.55; white-space: pre-wrap; margin: 0; }
+.rem .rmeta { color: var(--muted); font-size: .85rem; }
+.remlist { display: grid; gap: .9rem; margin-bottom: 2rem; }
+.remform { display: grid; gap: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 2rem; }
+.remform textarea { border-bottom: 1px dashed var(--line); min-height: 4.5em; }
+.remform input[type=date] { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: .3rem .5rem; font: 500 .85rem var(--sans); }
+.chip.sm { padding: .3rem .7rem; font-size: .85rem; }
 .loading { color: var(--muted); padding: 3rem 0; font-family: var(--serif); font-size: 1.2rem; }
 </style>
 </head>
@@ -149,6 +173,7 @@ body { margin: 0; }
         <a href="#schreiben" data-view="schreiben">Schreiben</a>
         <a href="#archiv" data-view="archiv">Archiv</a>
         <a href="#rueckblick" data-view="rueckblick">Rückblick</a>
+        <a href="#erinnern" data-view="erinnern">Erinnern<span class="badge" id="duebadge" hidden></span></a>
       </nav>
       <button class="linkbtn" id="logout">Abmelden</button>
     </div>
@@ -178,7 +203,7 @@ body { margin: 0; }
 
   // ---------- Zustand
   let authReady = false, session = null, recovery = false;
-  let entries = [], loaded = false, loadError = "";
+  let entries = [], reminders = [], loaded = false, loadError = "";
   let draft = null;
   let sync = "idle"; // idle | saving | saved | error | offline
   let authMode = "login", authMsg = null;
@@ -199,6 +224,7 @@ body { margin: 0; }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   const uid = () => session?.user?.id;
   const cacheKey = () => "kopffrei.cache." + uid();
+  const remKey = () => "kopffrei.reminders." + uid();
   const draftKey = () => "kopffrei.draft." + uid();
   const sortEntries = () => entries.sort((a, b) => b.date.localeCompare(a.date));
 
@@ -370,6 +396,7 @@ body { margin: 0; }
       <textarea id="free" class="free" placeholder="Alles raus, was im Kopf ist. Ohne Struktur, ohne Rechtschreibung …">${esc(draft.free)}</textarea>`;
     return `
       ${loadError ? `<div class="msg err" style="margin-bottom:1rem">${esc(loadError)}</div>` : ""}
+      ${dueBox()}
       <div class="eyebrow">${g.eye} · ${esc(fmtDate(draft.date))}</div>
       <h1>${g.h}</h1>
       <p class="lede">${isEdit ? "Du hast heute schon geschrieben. Ergänze, was noch fehlt." : "Ein paar Minuten reichen. Was hier steht, musst du heute Abend nicht mehr im Kopf tragen."}</p>
@@ -405,6 +432,7 @@ body { margin: 0; }
     $("#tomorrow").addEventListener("input", e => { draft.tomorrow = e.target.value; touch(); });
     app.querySelectorAll("[data-timer]").forEach(b => b.onclick = () => { startTimer(+b.dataset.timer); $("#free").focus(); });
     $("#close").onclick = closeDay;
+    bindRemActions();
     updateStatus(); tick();
   }
   function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
@@ -553,8 +581,127 @@ body { margin: 0; }
     };
   }
 
+  // ---------- Erinnerungen
+  async function fetchReminders() {
+    const { data, error } = await sb.from("reminders").select("*").order("remind_on", { ascending: true });
+    if (error) reminders = load(remKey(), []);
+    else { reminders = data; save(remKey(), reminders); }
+  }
+  const addDays = (key, n) => { const d = new Date(key + "T12:00"); d.setDate(d.getDate() + n); return dayKey(d); };
+  const addMonths = (key, n) => {
+    const [y, m, d] = key.split("-").map(Number);
+    const last = new Date(y, m - 1 + n + 1, 0).getDate();
+    return dayKey(new Date(y, m - 1 + n, Math.min(d, last)));
+  };
+  const daysBetween = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
+  const rel = key => { const n = daysBetween(today(), key); return n === 0 ? "heute" : n === 1 ? "morgen" : n === -1 ? "gestern" : n > 1 ? `in ${n} Tagen` : `seit ${-n} Tagen`; };
+  const fmtShort = k => new Date(k + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  const fmtCreated = iso => new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  const dueReminders = () => reminders.filter(r => !r.done_at && r.remind_on <= today());
+  const upcomingReminders = () => reminders.filter(r => !r.done_at && r.remind_on > today());
+  let remText = "", remDate = null, remMsg = null;
+
+  function remCard(r, due) {
+    const meta = due
+      ? `Notiert am ${esc(fmtCreated(r.created_at))} · fällig ${rel(r.remind_on)}`
+      : `Am ${esc(fmtShort(r.remind_on))} · ${rel(r.remind_on)}`;
+    const actions = due
+      ? `<button class="ghost" data-rem-act="write" data-id="${r.id}">Darüber schreiben</button>
+         <button class="ghost" data-rem-act="done" data-id="${r.id}">Erledigt</button>
+         <button class="linkbtn" data-rem-act="snooze" data-id="${r.id}">In 1 Woche nochmal</button>`
+      : `<button class="linkbtn danger" data-rem-act="del" data-id="${r.id}">Löschen</button>`;
+    return `<div class="rem"><p class="rtext">${esc(r.text)}</p><span class="rmeta">${meta}</span><div class="row">${actions}</div></div>`;
+  }
+  function dueBox() {
+    const due = dueReminders();
+    if (!due.length) return "";
+    return `<div class="due" role="status"><div class="eyebrow">${due.length === 1 ? "Du wolltest erinnert werden" : `${due.length} Erinnerungen sind fällig`}</div>
+      ${due.map(r => remCard(r, true)).join("")}</div>`;
+  }
+  async function updateRem(id, patch) {
+    const { data, error } = await sb.from("reminders").update(patch).eq("id", id).select().single();
+    if (error) { remMsg = { err: true, text: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal." }; return false; }
+    reminders = reminders.map(r => r.id === id ? data : r); save(remKey(), reminders);
+    return true;
+  }
+  function bindRemActions() {
+    document.querySelectorAll("[data-rem-act]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.id, r = reminders.find(x => x.id === id); if (!r) return;
+      const act = b.dataset.remAct;
+      if (act === "del" && b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Wirklich löschen?"; return; }
+      b.disabled = true;
+      if (act === "done") await updateRem(id, { done_at: new Date().toISOString() });
+      if (act === "snooze") { if (await updateRem(id, { remind_on: addDays(today(), 7) })) remMsg = { text: `Verschoben auf ${fmtShort(addDays(today(), 7))}.` }; }
+      if (act === "del") {
+        const { error } = await sb.from("reminders").delete().eq("id", id);
+        if (error) remMsg = { err: true, text: "Löschen hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal." };
+        else { reminders = reminders.filter(x => x.id !== id); save(remKey(), reminders); }
+      }
+      if (act === "write") {
+        if (!(await updateRem(id, { done_at: new Date().toISOString() }))) return render();
+        draft.mode = "frei";
+        draft.free = (draft.free ? draft.free.replace(/\s+$/, "") + "\n\n" : "") + `Erinnerung vom ${fmtCreated(r.created_at)}: ${r.text}\n\n`;
+        touch();
+        if (current() !== "schreiben") { location.hash = "schreiben"; } else render();
+        setTimeout(() => { const f = $("#free"); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 50);
+        return;
+      }
+      render();
+    });
+  }
+
+  function viewRemind() {
+    const t = today();
+    if (!remDate || remDate < t) remDate = addMonths(t, 1);
+    const presets = [["in 1 Woche", addDays(t, 7)], ["in 1 Monat", addMonths(t, 1)], ["in 3 Monaten", addMonths(t, 3)], ["in 1 Jahr", addMonths(t, 12)]];
+    const due = dueReminders(), up = upcomingReminders(), doneCount = reminders.filter(r => r.done_at).length;
+    return `<div class="eyebrow">Erinnern</div><h1>Für <em>später</em> notiert</h1>
+      <p class="lede">Schreib auf, woran du später denken willst. Ab dem Datum zeigt dir die App die Erinnerung, sobald du sie öffnest.</p>
+      <form class="remform" id="remform">
+        <label for="remtext" style="font-family:var(--serif);font-size:1.15rem">Woran soll ich dich erinnern?</label>
+        <textarea id="remtext" rows="2" placeholder="In einem Monat über die Arbeit nachdenken: Macht mir das Projekt noch Spaß?">${esc(remText)}</textarea>
+        <div class="row" role="group" aria-label="Wann">
+          ${presets.map(([l, d]) => `<button type="button" class="chip sm" data-preset="${d}" aria-pressed="${d === remDate}">${l}</button>`).join("")}
+          <input type="date" id="remdate" aria-label="Datum" min="${t}" value="${remDate}">
+        </div>
+        <span class="status" id="remwhen">Erinnerung am ${esc(fmtShort(remDate))} (${rel(remDate)})</span>
+        ${remMsg ? `<div class="msg ${remMsg.err ? "err" : ""}" role="status">${esc(remMsg.text)}</div>` : ""}
+        <div><button class="primary" type="submit" id="remsave">Erinnerung speichern</button></div>
+      </form>
+      ${due.length ? `<section><h2 class="sec">Fällig</h2><div class="due">${due.map(r => remCard(r, true)).join("")}</div></section>` : ""}
+      <section><h2 class="sec">Geplant</h2>
+        ${up.length ? `<div class="remlist">${up.map(r => remCard(r, false)).join("")}</div>`
+          : `<div class="empty">Noch nichts geplant. Deine nächste Erinnerung erscheint hier mit Datum.</div>`}
+      </section>
+      ${doneCount ? `<p class="status" style="margin-top:1.5rem">${doneCount} ${doneCount === 1 ? "Erinnerung" : "Erinnerungen"} erledigt.</p>` : ""}`;
+  }
+  function bindRemind() {
+    const ta = $("#remtext"), di = $("#remdate"), when = $("#remwhen");
+    grow(ta); ta.addEventListener("input", () => { remText = ta.value; grow(ta); });
+    const setDate = d => {
+      remDate = d; di.value = d;
+      when.textContent = `Erinnerung am ${fmtShort(d)} (${rel(d)})`;
+      document.querySelectorAll("[data-preset]").forEach(x => x.setAttribute("aria-pressed", x.dataset.preset === d));
+    };
+    document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => setDate(b.dataset.preset));
+    di.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(di.value)) setDate(di.value < today() ? today() : di.value); });
+    $("#remform").onsubmit = async ev => {
+      ev.preventDefault();
+      const text = remText.trim();
+      if (!text) { remMsg = { err: true, text: "Schreib zuerst auf, woran du erinnert werden willst." }; render(); $("#remtext").focus(); return; }
+      const btn = $("#remsave"); btn.disabled = true; btn.textContent = "Speichere …";
+      const { data, error } = await sb.from("reminders").insert({ user_id: uid(), text, remind_on: remDate }).select().single();
+      if (error) { remMsg = { err: true, text: "Speichern hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal." }; return render(); }
+      reminders.push(data); reminders.sort((a, b) => a.remind_on.localeCompare(b.remind_on)); save(remKey(), reminders);
+      remMsg = { text: `Gespeichert. Ab ${fmtShort(data.remind_on)} erinnert dich die App daran.` };
+      remText = ""; remDate = null; render();
+    };
+    bindRemActions();
+    remMsg = null;
+  }
+
   // ---------- Routing & Start
-  const VIEWS = { schreiben: [viewWrite, bindWrite], archiv: [viewArchive, bindArchive], rueckblick: [viewReview, bindReview] };
+  const VIEWS = { schreiben: [viewWrite, bindWrite], archiv: [viewArchive, bindArchive], rueckblick: [viewReview, bindReview], erinnern: [viewRemind, bindRemind] };
   function current() { const h = location.hash.slice(1); return VIEWS[h] ? h : "schreiben"; }
   function render() {
     const app = $("#app"), head = $("#headright");
@@ -566,6 +713,7 @@ body { margin: 0; }
     const v = current();
     if (draft.date !== today()) { if (draft.dirty) pushDraft(); draft = getDraft(); }
     document.querySelectorAll("nav a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    const nDue = dueReminders().length, badge = $("#duebadge"); badge.hidden = !nDue; badge.textContent = nDue;
     app.innerHTML = VIEWS[v][0]();
     VIEWS[v][1]();
   }
@@ -575,7 +723,7 @@ body { margin: 0; }
   async function startSession() {
     if (startedFor === uid()) return render();
     startedFor = uid(); loaded = false; render();
-    await fetchEntries();
+    await Promise.all([fetchEntries(), fetchReminders()]);
     draft = getDraft();
     render();
     if (draft.dirty) pushDraft();
@@ -583,14 +731,14 @@ body { margin: 0; }
 
   $("#logout").onclick = async () => {
     if (draft?.dirty) await pushDraft();
-    try { localStorage.removeItem(cacheKey()); localStorage.removeItem(draftKey()); } catch (e) {}
+    try { localStorage.removeItem(cacheKey()); localStorage.removeItem(draftKey()); localStorage.removeItem(remKey()); } catch (e) {}
     await sb.auth.signOut();
   };
 
   sb.auth.onAuthStateChange((event, s) => {
     session = s; authReady = true;
     if (event === "PASSWORD_RECOVERY") { recovery = true; authMsg = null; return setTimeout(render); }
-    if (!s) { startedFor = null; entries = []; draft = null; loaded = false; authMode = "login"; return setTimeout(render); }
+    if (!s) { startedFor = null; entries = []; reminders = []; draft = null; loaded = false; authMode = "login"; return setTimeout(render); }
     if (!recovery) setTimeout(startSession);
   });
 })();
